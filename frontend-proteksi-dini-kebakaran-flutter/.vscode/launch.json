@@ -1,0 +1,43 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Proteksi Dini Kebakaran (Android / Emulator)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define-from-file=config/dev.json"
+      ]
+    },
+    {
+      "name": "Proteksi Dini Kebakaran (Chrome)",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define-from-file=config/dev.json"
+      ]
+    },
+    {
+      "name": "Proteksi Dini Kebakaran (Edge)",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "edge",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define-from-file=config/dev.json"
+      ]
+    },
+    {
+      "name": "Proteksi Dini Kebakaran (HP Fisik - Backend Laptop)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define-from-file=config/apk-lan.json"
+      ]
+    }
+  ]
+}

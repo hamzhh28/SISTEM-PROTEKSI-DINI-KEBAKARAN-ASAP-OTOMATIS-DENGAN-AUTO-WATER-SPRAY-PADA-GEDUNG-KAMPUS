@@ -1,0 +1,29 @@
+name: proteksi_dini_kebakaran
+description: Prototipe Flutter monitoring sistem proteksi dini kebakaran Lab STI 801.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  google_fonts: ^6.2.1
+  flutter_svg: ^2.0.10+1
+  pdf: ^3.11.1
+  printing: ^5.13.4
+  http: ^1.6.0
+  shared_preferences: ^2.5.6
+  supabase_flutter: ^2.15.4
+
+  material_ui: any
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icons/

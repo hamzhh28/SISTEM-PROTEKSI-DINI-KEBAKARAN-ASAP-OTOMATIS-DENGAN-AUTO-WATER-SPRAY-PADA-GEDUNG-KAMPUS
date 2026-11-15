@@ -1,0 +1,9 @@
+{
+  "name": "Proteksi Dini Kebakaran",
+  "short_name": "Proteksi Kebakaran",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F4F6FA",
+  "theme_color": "#2563EB",
+  "description": "Monitoring sistem proteksi dini kebakaran Lab STI 801"
+}

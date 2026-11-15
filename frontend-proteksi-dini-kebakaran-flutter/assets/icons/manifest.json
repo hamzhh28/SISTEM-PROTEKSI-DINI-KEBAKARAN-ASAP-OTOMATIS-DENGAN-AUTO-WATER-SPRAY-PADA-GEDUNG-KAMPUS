@@ -1,0 +1,545 @@
+{
+  "nav_home_active": {
+    "origin": "design",
+    "original_export_object_ids": [
+      192,
+      193
+    ],
+    "viewBox": [
+      123,
+      2442,
+      25,
+      26
+    ]
+  },
+  "nav_home_inactive": {
+    "origin": "design",
+    "original_export_object_ids": [
+      208,
+      209
+    ],
+    "viewBox": [
+      529,
+      2442,
+      25,
+      26
+    ]
+  },
+  "nav_history_active": {
+    "origin": "design",
+    "original_export_object_ids": [
+      211,
+      212
+    ],
+    "viewBox": [
+      622,
+      2442,
+      26,
+      26
+    ]
+  },
+  "nav_history_inactive": {
+    "origin": "design",
+    "original_export_object_ids": [
+      195,
+      196
+    ],
+    "viewBox": [
+      216,
+      2442,
+      26,
+      26
+    ]
+  },
+  "nav_bell_active": {
+    "origin": "design",
+    "original_export_object_ids": [
+      230,
+      231
+    ],
+    "viewBox": [
+      309,
+      2526,
+      25,
+      26
+    ]
+  },
+  "nav_bell_inactive": {
+    "origin": "design",
+    "original_export_object_ids": [
+      198,
+      199
+    ],
+    "viewBox": [
+      310,
+      2442,
+      26,
+      26
+    ]
+  },
+  "nav_profile_active": {
+    "origin": "design",
+    "original_export_object_ids": [
+      249,
+      250
+    ],
+    "viewBox": [
+      812,
+      2526,
+      26,
+      26
+    ]
+  },
+  "nav_profile_inactive": {
+    "origin": "design",
+    "original_export_object_ids": [
+      201,
+      202
+    ],
+    "viewBox": [
+      406,
+      2442,
+      26,
+      26
+    ]
+  },
+  "smoke_safe": {
+    "origin": "design",
+    "original_export_object_ids": [
+      307,
+      308,
+      309
+    ],
+    "viewBox": [
+      97,
+      3558,
+      21,
+      18
+    ]
+  },
+  "smoke_warning": {
+    "origin": "design",
+    "original_export_object_ids": [
+      316,
+      317,
+      318
+    ],
+    "viewBox": [
+      227,
+      3558,
+      21,
+      18
+    ]
+  },
+  "smoke_danger": {
+    "origin": "design",
+    "original_export_object_ids": [
+      325,
+      326,
+      327
+    ],
+    "viewBox": [
+      357,
+      3558,
+      21,
+      18
+    ]
+  },
+  "smoke_offline": {
+    "origin": "design",
+    "original_export_object_ids": [
+      334,
+      335,
+      336
+    ],
+    "viewBox": [
+      487,
+      3558,
+      21,
+      18
+    ]
+  },
+  "temp_safe": {
+    "origin": "design",
+    "original_export_object_ids": [
+      343
+    ],
+    "viewBox": [
+      622,
+      3556,
+      12,
+      21
+    ]
+  },
+  "temp_warning": {
+    "origin": "design",
+    "original_export_object_ids": [
+      350
+    ],
+    "viewBox": [
+      752,
+      3556,
+      12,
+      21
+    ]
+  },
+  "temp_danger": {
+    "origin": "design",
+    "original_export_object_ids": [
+      357
+    ],
+    "viewBox": [
+      882,
+      3556,
+      12,
+      21
+    ]
+  },
+  "temp_offline": {
+    "origin": "design",
+    "original_export_object_ids": [
+      364
+    ],
+    "viewBox": [
+      1012,
+      3556,
+      12,
+      21
+    ]
+  },
+  "flame_safe": {
+    "origin": "design",
+    "original_export_object_ids": [
+      371
+    ],
+    "viewBox": [
+      99,
+      3697,
+      18,
+      21
+    ]
+  },
+  "flame_warning": {
+    "origin": "design",
+    "original_export_object_ids": [
+      378
+    ],
+    "viewBox": [
+      229,
+      3697,
+      18,
+      21
+    ]
+  },
+  "flame_danger": {
+    "origin": "design",
+    "original_export_object_ids": [
+      385
+    ],
+    "viewBox": [
+      359,
+      3697,
+      18,
+      21
+    ]
+  },
+  "flame_offline": {
+    "origin": "design",
+    "original_export_object_ids": [
+      392
+    ],
+    "viewBox": [
+      489,
+      3697,
+      18,
+      21
+    ]
+  },
+  "actuator_buzzer": {
+    "origin": "design",
+    "original_export_object_ids": [
+      401,
+      402,
+      403
+    ],
+    "viewBox": [
+      104,
+      4013,
+      22,
+      18
+    ]
+  },
+  "actuator_relay": {
+    "origin": "design",
+    "original_export_object_ids": [
+      410
+    ],
+    "viewBox": [
+      479,
+      4011,
+      20,
+      22
+    ]
+  },
+  "actuator_spray": {
+    "origin": "design",
+    "original_export_object_ids": [
+      417
+    ],
+    "viewBox": [
+      853,
+      4012,
+      20,
+      20
+    ]
+  },
+  "notification_danger": {
+    "origin": "design",
+    "original_export_object_ids": [
+      430,
+      431,
+      432
+    ],
+    "viewBox": [
+      104,
+      4263,
+      24,
+      23
+    ]
+  },
+  "notification_warning": {
+    "origin": "design",
+    "original_export_object_ids": [
+      440,
+      441,
+      442
+    ],
+    "viewBox": [
+      478,
+      4263,
+      24,
+      23
+    ]
+  },
+  "header_bell": {
+    "origin": "design",
+    "original_export_object_ids": [
+      259,
+      260
+    ],
+    "viewBox": [
+      425,
+      2788,
+      20,
+      23
+    ]
+  },
+  "header_bell_alert": {
+    "origin": "design",
+    "original_export_object_ids": [
+      264,
+      265
+    ],
+    "viewBox": [
+      831,
+      2788,
+      20,
+      23
+    ]
+  },
+  "back": {
+    "origin": "design",
+    "original_export_object_ids": [
+      270
+    ],
+    "viewBox": [
+      516,
+      2863,
+      14,
+      17
+    ]
+  },
+  "alert_warning": {
+    "origin": "design",
+    "original_export_object_ids": [
+      466,
+      467,
+      468
+    ],
+    "viewBox": [
+      219,
+      4841,
+      34,
+      29
+    ]
+  },
+  "alert_danger": {
+    "origin": "design",
+    "original_export_object_ids": [
+      484
+    ],
+    "viewBox": [
+      557,
+      4843,
+      27,
+      30
+    ]
+  },
+  "status_flame_danger": {
+    "origin": "design",
+    "original_export_object_ids": [
+      511
+    ],
+    "viewBox": [
+      223,
+      5283,
+      25,
+      30
+    ]
+  },
+  "brand_flame": {
+    "origin": "auth",
+    "original_export_object_ids": [
+      11
+    ],
+    "viewBox": [
+      239,
+      195,
+      31,
+      34
+    ]
+  },
+  "wifi": {
+    "origin": "auth",
+    "original_export_object_ids": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "viewBox": [
+      408,
+      116,
+      19,
+      17
+    ]
+  },
+  "info": {
+    "origin": "guest",
+    "original_export_object_ids": [
+      108,
+      109,
+      110
+    ],
+    "viewBox": [
+      83,
+      212,
+      21,
+      21
+    ]
+  },
+  "guest_back": {
+    "origin": "guest",
+    "original_export_object_ids": [
+      12
+    ],
+    "viewBox": [
+      539,
+      158,
+      14,
+      20
+    ]
+  },
+  "edit": {
+    "origin": "admin",
+    "original_export_object_ids": [
+      400
+    ],
+    "viewBox": [
+      3042,
+      267,
+      22,
+      22
+    ]
+  },
+  "trash": {
+    "origin": "admin",
+    "original_export_object_ids": [
+      402,
+      403,
+      404
+    ],
+    "viewBox": [
+      3091,
+      267,
+      22,
+      22
+    ]
+  },
+  "chevron_left": {
+    "origin": "admin",
+    "original_export_object_ids": [
+      117
+    ],
+    "viewBox": [
+      532,
+      242,
+      16,
+      19
+    ]
+  },
+  "chevron_right": {
+    "origin": "admin",
+    "original_export_object_ids": [
+      119
+    ],
+    "viewBox": [
+      862,
+      242,
+      16,
+      19
+    ]
+  },
+  "safe_check": {
+    "origin": "admin",
+    "original_export_object_ids": [
+      18
+    ],
+    "viewBox": [
+      100,
+      243,
+      23,
+      18
+    ]
+  },
+  "admin_users": {
+    "origin": "admin",
+    "original_export_object_ids": [
+      349,
+      350,
+      351,
+      352
+    ],
+    "viewBox": [
+      2348,
+      558,
+      25,
+      24
+    ]
+  },
+  "offline_wifi": {
+    "origin": "status",
+    "original_export_object_ids": [
+      224,
+      225,
+      226,
+      227
+    ],
+    "viewBox": [
+      999,
+      242,
+      26,
+      22
+    ]
+  }
+}
