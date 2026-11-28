@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../core/design.dart';
 import '../data/app_state.dart';
@@ -31,8 +32,30 @@ class _AuthPageState extends State<AuthPage>{
   @override Widget build(BuildContext context){
     final busy=widget.state.authBusy;
     return Scaffold(body:SafeArea(child:LayoutBuilder(builder:(context,box)=>SingleChildScrollView(child:ConstrainedBox(constraints:BoxConstraints(minHeight:box.maxHeight),child:Padding(padding:const EdgeInsets.symmetric(horizontal:24),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      const SizedBox(height:42),Center(child:Container(width:64,height:64,decoration:BoxDecoration(color:AppColors.navy,borderRadius:BorderRadius.circular(20)),child:const Center(child:FigmaIcon('brand_flame',size:34)))),
-      const SizedBox(height:12),Center(child:FittedBox(fit:BoxFit.scaleDown,child:Text('Proteksi Dini Kebakaran',style:txt(23,weight:FontWeight.w700)))),const SizedBox(height:8),Text('Pantau asap, suhu, dan api secara real-time',textAlign:TextAlign.center,style:txt(12,color:AppColors.secondary)),
+
+      const SizedBox(height:42),
+
+      // Menampilkan logo aplikasi Early Fire.
+      Center(
+        child:Image.asset(
+          'assets/images/app_icon.png',
+          width:80,
+          height:80,
+          fit:BoxFit.contain,
+        ),
+      ),
+
+      const SizedBox(height:12),Center(child:FittedBox(fit:BoxFit.scaleDown,child:Text('Proteksi Dini Kebakaran',style:txt(23,weight:FontWeight.w700)))),
+
+      const SizedBox(height:8),
+
+      // Menampilkan deskripsi fungsi aplikasi kepada pengguna.
+      Text(
+        'Memantau kondisi asap, suhu, dan deteksi api secara real-time untuk membantu mengetahui potensi kebakaran lebih dini.',
+        textAlign:TextAlign.center,
+        style:txt(10,color:AppColors.secondary,height:1.5),
+      ),
+
       const SizedBox(height:39),Text('Email',style:txt(12,color:AppColors.secondary)),const SizedBox(height:7),TextField(controller:email,enabled:!busy,keyboardType:TextInputType.emailAddress,style:txt(13),onChanged:(_){if(error!=null)setState(()=>error=null);},decoration:const InputDecoration(hintText:'nama@email.com')),
       const SizedBox(height:16),Text('Kata Sandi',style:txt(12,color:AppColors.secondary)),const SizedBox(height:7),TextField(controller:password,enabled:!busy,obscureText:true,style:txt(13),onSubmitted:(_)=>login(),onChanged:(_){if(error!=null)setState(()=>error=null);},decoration:InputDecoration(hintText:'••••••••',enabledBorder:error==null?null:OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:const BorderSide(color:AppColors.danger)))),
       if(error!=null)...[const SizedBox(height:6),Text(error!,style:txt(10,color:AppColors.danger))],

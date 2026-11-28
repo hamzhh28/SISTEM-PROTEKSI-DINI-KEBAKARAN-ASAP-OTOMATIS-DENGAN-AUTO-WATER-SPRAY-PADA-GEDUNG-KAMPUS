@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,24 +12,18 @@ import 'screens/history.dart';
 import 'screens/notifications.dart';
 import 'screens/profile.dart';
 import 'widgets/ui.dart';
+import 'screens/splash.dart';
+
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor:AppColors.background,
     statusBarIconBrightness:Brightness.dark,
     systemNavigationBarColor:AppColors.white,
     systemNavigationBarIconBrightness:Brightness.dark,
   ));
-
-  if (SupabaseConfig.isConfigured) {
-    await Supabase.initialize(
-      url: SupabaseConfig.url,
-      anonKey: SupabaseConfig.anonKey,
-    );
-  }
-
-  await ApiService.initializeBaseUrl();
 
   runApp(const FireProtectionApp());
 }
@@ -39,39 +34,128 @@ class FireProtectionApp extends StatefulWidget {
 }
 
 class _FireProtectionAppState extends State<FireProtectionApp>{
-  final AppState state=AppState();
+  AppState? _state;
+
+  late final Future<void> _startup;
 
   @override
   void initState(){
     super.initState();
+    _startup = _initializeApp();
+  }
+
+  // Melakukan inisialisasi sistem selama splash screen ditampilkan.
+  Future<void> _initializeApp() async {
+    final minimumSplash = Future<void>.delayed(
+      const Duration(milliseconds: 1000),
+    );
+
+    // Menjalankan inisialisasi Supabase dan auto-discovery
+    // secara bersamaan untuk mempercepat startup aplikasi.
+    await Future.wait<void>([
+      if (SupabaseConfig.isConfigured)
+        Supabase.initialize(
+          url: SupabaseConfig.url,
+          publishableKey: SupabaseConfig.anonKey,
+        ).then<void>((_) {}),
+
+      ApiService.initializeBaseUrl(),
+    ]);
+
+    if (!mounted) return;
+
+    // Membuat state aplikasi setelah inisialisasi layanan selesai.
+    final state = AppState();
+    _state = state;
+
+    // Memeriksa sesi autentikasi pengguna.
     if(SupabaseConfig.isConfigured){
       state.initializeAuth();
     }else{
       state.authReady=true;
     }
+
+    // Memastikan splash screen tampil minimal 1 detik.
+    await minimumSplash;
   }
 
-  @override void dispose(){state.dispose();super.dispose();}
+  @override
+  void dispose(){
+    _state?.dispose();
+    super.dispose();
+  }
 
   @override Widget build(BuildContext context)=>MaterialApp(
     debugShowCheckedModeBanner:false,
     title:'Proteksi Dini Kebakaran',
     theme:appTheme(),
-    home:!SupabaseConfig.isConfigured
-        ?const _SupabaseSetupPage()
-        :AnimatedBuilder(
-            animation:state,
-            builder:(context,_){
-              if(!state.authReady){
-                return const Scaffold(
-                  body:Center(child:CircularProgressIndicator()),
+
+    home:FutureBuilder<void>(
+      future:_startup,
+      builder:(context,snapshot){
+
+        final state = _state;
+
+        return AnimatedBuilder(
+          animation:Listenable.merge([state]),
+          builder:(context,_){
+
+            // Menampilkan splash selama proses inisialisasi.
+            Widget page = const SplashPage();
+
+            // Menampilkan pesan jika inisialisasi aplikasi gagal.
+            if(snapshot.hasError){
+              page = const Scaffold(
+                body:Center(
+                  child:Padding(
+                    padding:EdgeInsets.all(24),
+                    child:Text(
+                      'Gagal menginisialisasi aplikasi. '
+                          'Silakan buka ulang aplikasi.',
+                      textAlign:TextAlign.center,
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            // Menentukan halaman setelah inisialisasi selesai.
+            else if(
+            snapshot.connectionState == ConnectionState.done &&
+                state != null
+            ){
+              if(!SupabaseConfig.isConfigured){
+                page = const _SupabaseSetupPage();
+              }
+              else if(state.authReady){
+                page = KeyedSubtree(
+                  key:const ValueKey('app-ready'),
+                  child:state.role==null
+                      ?AuthPage(state:state)
+                      :_HomeShell(state:state),
                 );
               }
-              return state.role==null
-                  ?AuthPage(state:state)
-                  :_HomeShell(state:state);
-            },
-          ),
+            }
+
+            // Memberikan transisi halus dari splash screen
+            // menuju halaman aplikasi tanpa mengulang animasi
+            // ketika pengguna berpindah menu.
+            return AnimatedSwitcher(
+              duration:const Duration(milliseconds:400),
+              switchInCurve:Curves.easeInOut,
+              switchOutCurve:Curves.easeInOut,
+              transitionBuilder:(child,animation){
+                return FadeTransition(
+                  opacity:animation,
+                  child:child,
+                );
+              },
+              child:page,
+            );
+          },
+        );
+      },
+    ),
   );
 }
 
