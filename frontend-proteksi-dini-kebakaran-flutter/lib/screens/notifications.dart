@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../core/design.dart';
 import '../data/app_state.dart';
@@ -8,19 +9,112 @@ class NotificationPage extends StatelessWidget {
   const NotificationPage({super.key,required this.state,this.onBack});
   final AppState state;
   final VoidCallback? onBack;
-  @override Widget build(BuildContext context)=>AnimatedBuilder(animation:state,builder:(context,_)=>ListView(padding:pagePadding.copyWith(top:12,bottom:24),children:[
-    PageHeader(title:'Notifikasi',onBack:onBack),
-    Row(children:['Semua','Bahaya','Waspada'].map((label){final selected=state.notificationFilter==label;return Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(
-      label:Text(label),selected:selected,showCheckmark:false,
-      selectedColor:AppColors.blue,backgroundColor:AppColors.white,
-      side:BorderSide(color:selected?AppColors.blue:AppColors.border),
-      labelStyle:txt(11,weight:FontWeight.w500,color:selected?AppColors.white:AppColors.secondary),
-      onSelected:(_)=>state.setFilter(label),
-    ));}).toList()),const SizedBox(height:13),
-    ...state.events.map((event)=>Padding(padding:const EdgeInsets.only(bottom:12),child:InkWell(
-      onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>NotificationDetailPage(event:event,isGuest:state.isGuest))),
-      borderRadius:BorderRadius.circular(16),child:NotificationTile(event:event))),),
-  ]));
+
+  @override
+  Widget build(BuildContext context)=>AnimatedBuilder(
+    animation:state,
+    builder:(context,_){
+
+      final events=state.events;
+      final loadError=state.notificationError ?? state.backendError;
+
+      // Menyesuaikan keterangan berdasarkan filter notifikasi.
+      final emptyTitle=switch(state.notificationFilter){
+        'Bahaya'=>'Belum ada notifikasi Bahaya',
+        'Waspada'=>'Belum ada notifikasi Waspada',
+        _=>'Belum ada notifikasi',
+      };
+
+      final emptyMessage=switch(state.notificationFilter){
+        'Bahaya'=>'Notifikasi akan muncul ketika sistem mendeteksi kondisi Bahaya.',
+        'Waspada'=>'Notifikasi akan muncul ketika sistem mendeteksi kondisi Waspada.',
+        _=>'Notifikasi Waspada dan Bahaya akan ditampilkan di sini ketika terdeteksi oleh sistem.',
+      };
+
+      return CustomScrollView(
+        slivers:[
+          SliverPadding(
+            padding:pagePadding.copyWith(top:12,bottom:0),
+            sliver:SliverList(
+              delegate:SliverChildListDelegate([
+                PageHeader(title:'Notifikasi',onBack:onBack),
+                Row(children:['Semua','Bahaya','Waspada'].map((label){
+                  final selected=state.notificationFilter==label;
+                  return Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(
+                    label:Text(label),selected:selected,showCheckmark:false,
+                    selectedColor:AppColors.blue,backgroundColor:AppColors.white,
+                    side:BorderSide(color:selected?AppColors.blue:AppColors.border),
+                    labelStyle:txt(11,weight:FontWeight.w500,color:selected?AppColors.white:AppColors.secondary),
+                    onSelected:(_)=>state.setFilter(label),
+                  ));
+                }).toList()),
+                const SizedBox(height:13),
+              ]),
+            ),
+          ),
+
+          // Menampilkan keterangan ketika daftar notifikasi kosong.
+          if(events.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody:false,
+              child:Center(
+                child:!state.notificationsLoaded && loadError==null
+                    ?const CircularProgressIndicator()
+                    :Padding(
+                  padding:const EdgeInsets.all(24),
+                  child:Column(
+                    mainAxisSize:MainAxisSize.min,
+                    children:[
+                      Icon(
+                        loadError!=null
+                            ?Icons.wifi_off_rounded
+                            :Icons.notifications_none_rounded,
+                        size:56,
+                        color:AppColors.muted,
+                      ),
+                      const SizedBox(height:14),
+                      Text(
+                        loadError!=null
+                            ?'Notifikasi gagal dimuat'
+                            :emptyTitle,
+                        textAlign:TextAlign.center,
+                        style:txt(15,weight:FontWeight.w600),
+                      ),
+                      const SizedBox(height:8),
+                      Text(
+                        loadError!=null
+                            ?'Periksa koneksi ke server.'
+                            :emptyMessage,
+                        textAlign:TextAlign.center,
+                        style:txt(11,color:AppColors.muted,height:1.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+
+          // Menampilkan daftar notifikasi apabila tersedia.
+          else
+            SliverPadding(
+              padding:pagePadding.copyWith(top:0,bottom:24),
+              sliver:SliverList(
+                delegate:SliverChildListDelegate(
+                  events.map((event)=>Padding(
+                    padding:const EdgeInsets.only(bottom:12),
+                    child:InkWell(
+                      onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>NotificationDetailPage(event:event,isGuest:state.isGuest))),
+                      borderRadius:BorderRadius.circular(16),
+                      child:NotificationTile(event:event),
+                    ),
+                  )).toList(),
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 class NotificationTile extends StatelessWidget {
@@ -89,17 +183,17 @@ Future<void> showStatusPopup(BuildContext context,{required AppState state,requi
       :'Kondisi Bahaya terkonfirmasi. Alarm, pemutus listrik, dan water spray aktif sesuai respons sistem.';
 
   await showDialog<void>(context:context,barrierDismissible:true,builder:(dialogContext)=>Dialog(
-    backgroundColor:AppColors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22)),
-    insetPadding:const EdgeInsets.symmetric(horizontal:36),child:Padding(padding:const EdgeInsets.fromLTRB(20,23,20,15),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      RoundIcon(icon:condition.icon,color:condition.accent,background:condition==Condition.warning?AppColors.warningPale:AppColors.dangerPale,size:62),
-      const SizedBox(height:14),Text('Status ${condition.chipLabel}',style:txt(19,weight:FontWeight.w600)),const SizedBox(height:13),
-      Text(message,textAlign:TextAlign.center,style:txt(11,color:AppColors.secondary,height:1.6)),
-      const SizedBox(height:12),AppCard(color:AppColors.background,borderColor:AppColors.background,padding:const EdgeInsets.symmetric(vertical:9,horizontal:4),child:Row(children:[
-        for(final pair in [('Asap',smokeText),('Suhu',tempText),('Api',flameText)])
-          Expanded(child:Column(children:[Text(pair.$1,style:txt(10,color:AppColors.muted)),const SizedBox(height:3),FittedBox(child:Text(pair.$2,style:txt(11,weight:FontWeight.w600,color:condition==Condition.warning?AppColors.warningDark:AppColors.dangerDark)))])),
-      ])),
-      const SizedBox(height:10),Text('${snapshot.nodeId} · ${snapshot.location} · ${snapshot.lastSeen}',style:txt(10,color:AppColors.muted)),
-      const SizedBox(height:14),PrimaryButton(label:'Lihat Detail',red:condition==Condition.danger,onPressed:(){Navigator.pop(dialogContext);Navigator.of(context).push(MaterialPageRoute(builder:(_)=>NotificationDetailPage(event:detail,isGuest:state.isGuest)));}),
-      const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(dialogContext),child:Text('Tutup',style:txt(12,weight:FontWeight.w500,color:AppColors.blue))),
-    ]))));
+      backgroundColor:AppColors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(22)),
+      insetPadding:const EdgeInsets.symmetric(horizontal:36),child:Padding(padding:const EdgeInsets.fromLTRB(20,23,20,15),child:Column(mainAxisSize:MainAxisSize.min,children:[
+    RoundIcon(icon:condition.icon,color:condition.accent,background:condition==Condition.warning?AppColors.warningPale:AppColors.dangerPale,size:62),
+    const SizedBox(height:14),Text('Status ${condition.chipLabel}',style:txt(19,weight:FontWeight.w600)),const SizedBox(height:13),
+    Text(message,textAlign:TextAlign.center,style:txt(11,color:AppColors.secondary,height:1.6)),
+    const SizedBox(height:12),AppCard(color:AppColors.background,borderColor:AppColors.background,padding:const EdgeInsets.symmetric(vertical:9,horizontal:4),child:Row(children:[
+      for(final pair in [('Asap',smokeText),('Suhu',tempText),('Api',flameText)])
+        Expanded(child:Column(children:[Text(pair.$1,style:txt(10,color:AppColors.muted)),const SizedBox(height:3),FittedBox(child:Text(pair.$2,style:txt(11,weight:FontWeight.w600,color:condition==Condition.warning?AppColors.warningDark:AppColors.dangerDark)))])),
+    ])),
+    const SizedBox(height:10),Text('${snapshot.nodeId} · ${snapshot.location} · ${snapshot.lastSeen}',style:txt(10,color:AppColors.muted)),
+    const SizedBox(height:14),PrimaryButton(label:'Lihat Detail',red:condition==Condition.danger,onPressed:(){Navigator.pop(dialogContext);Navigator.of(context).push(MaterialPageRoute(builder:(_)=>NotificationDetailPage(event:detail,isGuest:state.isGuest)));}),
+    const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(dialogContext),child:Text('Tutup',style:txt(12,weight:FontWeight.w500,color:AppColors.blue))),
+  ]))));
 }

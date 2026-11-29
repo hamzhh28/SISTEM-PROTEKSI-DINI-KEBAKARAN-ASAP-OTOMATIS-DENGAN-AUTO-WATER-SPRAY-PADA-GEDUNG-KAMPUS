@@ -282,9 +282,19 @@ class ApiService {
 
     return NodeSnapshot(
       condition: condition,
-      smoke: null,
-      temperature: null,
-      flame: null,
+
+      smoke: condition == Condition.offline
+          ? null
+          : (data['smoke_value'] as num?)?.toInt(),
+
+      temperature: condition == Condition.offline
+          ? null
+          : (data['temperature'] as num?)?.toDouble(),
+
+      flame: condition == Condition.offline
+          ? null
+          : data['flame_status'] as bool?,
+
       buzzer: null,
       relayConnected: null,
       spray: null,
@@ -494,7 +504,7 @@ class ApiService {
     );
 
     if (res.statusCode != 200) {
-      return [];
+      throw Exception('Gagal memuat notifikasi.');
     }
 
     final list =

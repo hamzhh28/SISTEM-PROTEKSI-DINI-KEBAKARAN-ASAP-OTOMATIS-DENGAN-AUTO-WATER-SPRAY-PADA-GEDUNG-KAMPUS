@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../core/design.dart';
 import '../data/app_state.dart';
@@ -77,6 +78,9 @@ class _UserFormPageState extends State<UserFormPage> {
   late bool active=widget.user?.active??true;
   bool saving=false;
 
+  // Mengatur visibilitas kata sandi pengguna baru.
+  bool obscurePassword=true;
+
   @override void dispose(){nameCtrl.dispose();emailCtrl.dispose();passwordCtrl.dispose();super.dispose();}
 
   @override Widget build(BuildContext context){
@@ -89,11 +93,44 @@ class _UserFormPageState extends State<UserFormPage> {
         TextFormField(controller:nameCtrl,enabled:!saving,style:txt(12),decoration:const InputDecoration(hintText:'Masukkan nama lengkap'),validator:(v)=>(v==null||v.trim().length<3)?'Nama minimal 3 karakter':null),const SizedBox(height:18),
         Text('Email',style:txt(12,color:AppColors.secondary)),const SizedBox(height:7),
         TextFormField(controller:emailCtrl,enabled:!saving,keyboardType:TextInputType.emailAddress,style:txt(12),decoration:const InputDecoration(hintText:'nama@email.com'),validator:(v)=>(v==null||!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim()))?'Masukkan email yang valid':null),
+
         if(!editing)...[
           const SizedBox(height:18),
-          Text('Kata Sandi Awal',style:txt(12,color:AppColors.secondary)),const SizedBox(height:7),
-          TextFormField(controller:passwordCtrl,enabled:!saving,obscureText:true,style:txt(12),decoration:const InputDecoration(hintText:'Minimal 8 karakter'),validator:(v)=>(v==null||v.length<8)?'Kata sandi minimal 8 karakter':null),
+          Text('Kata Sandi Awal',style:txt(12,color:AppColors.secondary)),
+          const SizedBox(height:7),
+
+          // Kolom kata sandi awal dengan fitur tampilkan dan sembunyikan.
+          TextFormField(
+            controller:passwordCtrl,
+            enabled:!saving,
+            obscureText:obscurePassword,
+            style:txt(12),
+            decoration:InputDecoration(
+              hintText:'Minimal 8 karakter',
+              suffixIcon:IconButton(
+                icon:Icon(
+                  obscurePassword
+                      ?Icons.visibility_outlined
+                      :Icons.visibility_off_outlined,
+                  color:AppColors.muted,
+                  size:20,
+                ),
+                tooltip:obscurePassword
+                    ?'Tampilkan kata sandi'
+                    :'Sembunyikan kata sandi',
+                onPressed:saving
+                    ?null
+                    :()=>setState((){
+                  obscurePassword=!obscurePassword;
+                }),
+              ),
+            ),
+            validator:(v)=>(v==null||v.length<8)
+                ?'Kata sandi minimal 8 karakter'
+                :null,
+          ),
         ],
+
         const SizedBox(height:18),
         Text('Hak Akses',style:txt(12,color:AppColors.secondary)),const SizedBox(height:9),Row(children:[
           for(final candidate in [UserRole.admin,UserRole.laboran])Padding(padding:const EdgeInsets.only(right:10),child:ChoiceChip(label:Text(candidate==UserRole.admin?'Administrator':'Laboran'),selected:role==candidate,showCheckmark:false,selectedColor:AppColors.blue,backgroundColor:AppColors.white,side:BorderSide(color:role==candidate?AppColors.blue:AppColors.border),labelStyle:txt(11,color:role==candidate?AppColors.white:AppColors.secondary),onSelected:saving?null:(_)=>setState(()=>role=candidate))),

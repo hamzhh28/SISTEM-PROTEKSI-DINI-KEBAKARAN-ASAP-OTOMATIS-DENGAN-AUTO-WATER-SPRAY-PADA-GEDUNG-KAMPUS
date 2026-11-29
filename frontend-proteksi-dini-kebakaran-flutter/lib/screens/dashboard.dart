@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../core/design.dart';
 import '../data/app_state.dart';
@@ -31,9 +32,66 @@ class _DashboardPageState extends State<DashboardPage> {
         InkWell(onTap:widget.onNotifications,borderRadius:BorderRadius.circular(30),child:Stack(children:[Container(width:38,height:38,decoration:BoxDecoration(color:AppColors.white,border:Border.all(color:AppColors.border),shape:BoxShape.circle),child:const Center(child:FigmaIcon('header_bell_alert',size:22))),Positioned(right:6,top:5,child:Container(width:7,height:7,decoration:const BoxDecoration(color:AppColors.danger,shape:BoxShape.circle)))])),
       ])),
       if(state.isGuest)...[
-        AppCard(color:AppColors.bluePale,borderColor:AppColors.bluePale,padding:const EdgeInsets.symmetric(horizontal:12,vertical:10),child:Row(children:[const FigmaIcon('info',size:17),const SizedBox(width:8),Expanded(child:Text('Mode Tamu · hanya melihat status sistem',style:txt(11,color:AppColors.blue)))])),
+        AppCard(color:AppColors.bluePale,borderColor:AppColors.bluePale,padding:const EdgeInsets.symmetric(horizontal:12,vertical:10),child:Row(children:[const FigmaIcon('info',size:17),const SizedBox(width:8),Expanded(child:Text('Mode Tamu · monitoring status dan sensor',style:txt(11,color:AppColors.blue)))])),
         const SizedBox(height:12),
         _GuestStatus(snapshot:s),const SizedBox(height:12),
+
+        // Menampilkan pembacaan sensor untuk pengguna Guest.
+        const SectionHeading('Pembacaan Sensor'),
+
+        Row(children:[
+          Expanded(child:SensorCard(
+            label:'Asap',
+            value:s.condition==Condition.offline||s.smoke==null
+                ?'—'
+                :'${s.smoke} ppm',
+            status:s.condition==Condition.offline||s.smoke==null
+                ?'Offline'
+                :s.smoke!>=350
+                ?'Bahaya'
+                :s.smoke!>=200
+                ?'Waspada'
+                :'Normal',
+            kind:SensorKind.smoke,
+          )),
+
+          const SizedBox(width:8),
+
+          Expanded(child:SensorCard(
+            label:'Suhu',
+            value:s.condition==Condition.offline||s.temperature==null
+                ?'—'
+                :'${s.temperature!.toStringAsFixed(1)} °C',
+            status:s.condition==Condition.offline||s.temperature==null
+                ?'Offline'
+                :s.temperature!>=40
+                ?'Bahaya'
+                :s.temperature!>=34
+                ?'Waspada'
+                :'Normal',
+            kind:SensorKind.temperature,
+          )),
+
+          const SizedBox(width:8),
+
+          Expanded(child:SensorCard(
+            label:'Api',
+            value:s.condition==Condition.offline||s.flame==null
+                ?'—'
+                :s.flame!
+                ?'Terdeteksi'
+                :'Tidak ada',
+            status:s.condition==Condition.offline||s.flame==null
+                ?'Offline'
+                :s.flame!
+                ?'Waspada'
+                :'Normal',
+            kind:SensorKind.flame,
+          )),
+        ]),
+
+        const SizedBox(height:12),
+
         AppCard(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Arti Status',style:txt(15,weight:FontWeight.w600)),const SizedBox(height:13),
           _statusMeaning('Aman','Kondisi normal',AppColors.safe),const SizedBox(height:9),
           _statusMeaning('Waspada','Ada indikasi, harap waspada',AppColors.warning),const SizedBox(height:9),
@@ -74,9 +132,21 @@ class _DashboardPageState extends State<DashboardPage> {
 class _RegisteredStatus extends StatelessWidget {
   const _RegisteredStatus({required this.snapshot});
   final NodeSnapshot snapshot;
-  @override Widget build(BuildContext context){final c=snapshot.condition;final danger=c==Condition.danger;final accent=danger?AppColors.white:c==Condition.safe?AppColors.safeDark:c==Condition.warning?AppColors.warningDark:AppColors.secondary;
+
+  @override Widget build(BuildContext context){
+    final c=snapshot.condition;
+    final danger=c==Condition.danger;
+    final accent=danger?AppColors.white:c==Condition.safe?AppColors.safeDark:c==Condition.warning?AppColors.warningDark:AppColors.secondary;
+
     return Container(width:double.infinity,padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:c.pale,borderRadius:BorderRadius.circular(16)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[RoundIcon(icon:c.icon,color:danger?AppColors.danger:c.accent,background:AppColors.white,size:42),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Status Sistem',style:txt(11,color:accent)),Text(c.title,style:txt(24,weight:FontWeight.w700,color:accent,height:1.15)),Text(switch(c){Condition.safe=>'Semua parameter dalam batas normal.',Condition.warning=>'Terdapat indikasi kondisi tidak normal. Periksa lokasi.',Condition.danger=>'Kondisi Bahaya terkonfirmasi. Respons otomatis aktif.',Condition.offline=>'Node tidak mengirim data.'},style:txt(11,color:accent))]))]),
+      Row(children:[
+        RoundIcon(icon:c.icon,color:danger?AppColors.danger:c.accent,background:AppColors.white,size:42),
+        const SizedBox(width:12),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('Status Sistem',style:txt(11,color:accent)), Text(c.title,style:txt(24,weight:FontWeight.w700,color:accent,height:1.15)),
+          Text(switch(c){Condition.safe=>'Semua parameter dalam batas normal.',Condition.warning=>'Terdapat indikasi kondisi tidak normal. Periksa lokasi.',Condition.danger=>'Kondisi Bahaya terkonfirmasi. Respons otomatis aktif.',Condition.offline=>'Node tidak mengirim data.'},style:txt(11,color:accent)),
+        ])),
+      ]),
       const SizedBox(height:11),Text('${snapshot.nodeId} · ${snapshot.location}',style:txt(10,color:accent)),const SizedBox(height:9),Row(children:[FigmaIcon('nav_history_inactive',size:15,color:accent),const SizedBox(width:5),Expanded(child:Text('Pembaruan terakhir: ${snapshot.lastSeen}',style:txt(10,color:accent)))]),
     ]));
   }
@@ -85,11 +155,47 @@ class _RegisteredStatus extends StatelessWidget {
 class _GuestStatus extends StatelessWidget {
   const _GuestStatus({required this.snapshot});
   final NodeSnapshot snapshot;
-  @override Widget build(BuildContext context){final c=snapshot.condition;final danger=c==Condition.danger;final tColor=danger?AppColors.white:c==Condition.warning?AppColors.warningDark:c==Condition.safe?AppColors.safeDark:AppColors.secondary;
+  @override Widget build(BuildContext context){
+    final c=snapshot.condition;
+    final danger=c==Condition.danger;
+    final tColor=danger?AppColors.white:c==Condition.warning?AppColors.warningDark:c==Condition.safe?AppColors.safeDark:AppColors.secondary;
+
+    // Memastikan warna waktu pembaruan terlihat pada latar putih.
+    final updateColor=danger?AppColors.danger:tColor;
+
     return Container(width:double.infinity,padding:const EdgeInsets.fromLTRB(16,25,16,23),decoration:BoxDecoration(color:c==Condition.danger?AppColors.danger:c==Condition.warning?AppColors.warningPale:c.pale,borderRadius:BorderRadius.circular(20)),child:Column(children:[
-      RoundIcon(icon:c.icon,color:c.accent,background:AppColors.white,size:78),const SizedBox(height:13),Text('Status Sistem',style:txt(13,color:tColor)),const SizedBox(height:7),Text(c.title,style:txt(32,weight:FontWeight.w700,color:tColor)),const SizedBox(height:12),
+      RoundIcon(icon:c.icon,color:c.accent,background:AppColors.white,size:78),
+      const SizedBox(height:13),
+      Text('Status Sistem',style:txt(13,color:tColor)),
+      const SizedBox(height:7),
+
+      // Menampilkan teks status dengan perataan tengah.
+      Text(
+        c.title,
+        textAlign:TextAlign.center,
+        style:txt(32,weight:FontWeight.w700,color:tColor),
+      ),
+
+      const SizedBox(height:12),
       Text(switch(c){Condition.safe=>'Semua parameter dalam batas normal.',Condition.warning=>'Ada indikasi kondisi tidak normal. Harap waspada.',Condition.danger=>'Kondisi Bahaya terkonfirmasi. Segera menjauh dari area.',Condition.offline=>'Node tidak mengirim data.'},textAlign:TextAlign.center,style:txt(12,color:tColor,height:1.55)),
-      const SizedBox(height:13),Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:9),decoration:BoxDecoration(color:AppColors.white,borderRadius:BorderRadius.circular(25)),child:Row(mainAxisSize:MainAxisSize.min,children:[FigmaIcon('nav_history_inactive',color:tColor,size:15),const SizedBox(width:5),Text('Pembaruan terakhir: ${snapshot.lastSeen}',style:txt(10,color:tColor))])),
+
+      const SizedBox(height:13),
+      Container(
+        padding:const EdgeInsets.symmetric(horizontal:12,vertical:9),
+        decoration:BoxDecoration(color:AppColors.white,borderRadius:BorderRadius.circular(25)),
+        child:Row(
+          mainAxisSize:MainAxisSize.min,
+          children:[
+            FigmaIcon('nav_history_inactive',color:updateColor,size:15),
+            const SizedBox(width:5),
+            Text(
+              'Pembaruan terakhir: ${snapshot.lastSeen}',
+              style:txt(10,color:updateColor),
+            ),
+          ],
+        ),
+      ),
+
       const SizedBox(height:15),Text('${snapshot.nodeId} · ${snapshot.location}',style:txt(10,color:tColor)),
     ]));
   }

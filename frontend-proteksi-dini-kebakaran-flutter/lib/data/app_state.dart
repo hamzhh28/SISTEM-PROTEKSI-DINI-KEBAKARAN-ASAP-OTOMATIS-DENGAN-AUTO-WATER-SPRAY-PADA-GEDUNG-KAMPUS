@@ -23,6 +23,11 @@ class AppState extends ChangeNotifier {
   NodeSnapshot? _liveSnapshot;
   List<AlertEvent>? _liveEvents;
   String? backendError;
+  String? notificationError;
+
+  // Memeriksa apakah daftar notifikasi sudah dimuat.
+  bool get notificationsLoaded => _liveEvents != null;
+
   Timer? _pollingTimer;
   bool _syncing = false;
 
@@ -159,7 +164,6 @@ class AppState extends ChangeNotifier {
 
     try {
       final latest = await ApiService.fetchLatestSnapshot();
-      final warnings = await ApiService.fetchWarnings();
 
       if (latest != null) {
         final prevCondition = condition;
@@ -172,7 +176,15 @@ class AppState extends ChangeNotifier {
         }
       }
 
-      _liveEvents = warnings;
+      // Memuat notifikasi tanpa mengganggu monitoring sensor
+      // apabila pengambilan notifikasi gagal.
+      try {
+        _liveEvents = await ApiService.fetchWarnings();
+        notificationError = null;
+      } catch (_) {
+        notificationError = 'Gagal memuat notifikasi.';
+      }
+
       backendError = null;
       notifyListeners();
     } catch (e) {
