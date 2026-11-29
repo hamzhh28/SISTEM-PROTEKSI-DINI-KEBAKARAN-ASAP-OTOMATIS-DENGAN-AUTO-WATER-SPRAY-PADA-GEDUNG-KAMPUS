@@ -1041,21 +1041,21 @@ app.get(
           ? reading.condition_status
           : "OFFLINE",
 
-        // Nilai sensor yang dapat dilihat pengguna umum.
-        smoke_value:
-          isOnline && reading
-            ? reading.smoke_value
-            : null,
+      // Nilai sensor yang dapat dilihat pengguna umum.
+      smoke_value:
+        isOnline && reading
+          ? reading.smoke_value
+          : null,
 
-        temperature:
-          isOnline && reading
-            ? reading.temperature
-            : null,
+      temperature:
+        isOnline && reading
+          ? reading.temperature
+          : null,
 
-        flame_status:
-          isOnline && reading
-            ? reading.flame_status
-            : null,
+      flame_status:
+        isOnline && reading
+          ? reading.flame_status
+          : null,
 
       timestamp:
         isOnline && reading
@@ -1172,388 +1172,82 @@ app.get(
   "/api/sensor/history",
   requireAuthenticated,
   async (req, res) => {
-
     try {
-      const period = String(
-        req.query.period ||
-        "mingguan"
-      ).toLowerCase();
-
-      const offset =
-        parseInt(
-          req.query.offset || "0",
-          10
-        ) || 0;
-
-      const bulanNama = [
-        "Jan", "Feb", "Mar",
-        "Apr", "Mei", "Jun",
-        "Jul", "Agu", "Sep",
-        "Okt", "Nov", "Des"
-      ];
-
-      const bulanLengkap = [
-        "Januari", "Februari",
-        "Maret", "April",
-        "Mei", "Juni",
-        "Juli", "Agustus",
-        "September", "Oktober",
-        "November", "Desember"
-      ];
-
-      const hariNama = [
-        "Min", "Sen", "Sel",
-        "Rab", "Kam", "Jum",
-        "Sab"
-      ];
-
-      // Waktu sekarang dalam kalender WIB
+      const period = String(req.query.period || "mingguan").toLowerCase();
+      const offset = Number(req.query.offset || 0);
+      if (!["harian", "mingguan", "bulanan"].includes(period) ||
+          !Number.isSafeInteger(offset) || offset > 0 || offset < -36500) {
+        return res.status(400).json({ message: "Periode atau offset tidak valid" });
+      }
       const now = getWIBNow();
-
-      const currentYear =
-        now.getUTCFullYear();
-
-      const currentMonth =
-        now.getUTCMonth();
-
-      const currentDate =
-        now.getUTCDate();
-
-      let startDate;
-      let endDate;
-      let dateLabel;
-
-      let labels = [];
-      let buckets = [];
-
-      // Periode Harian
+      const y = now.getUTCFullYear(), m = now.getUTCMonth(), d = now.getUTCDate();
+      const dayMs = 86400000;
+      const pad = n => String(n).padStart(2, "0");
+      const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      const fullMonths = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+      const date = t => `${pad(t.getUTCDate())} ${months[t.getUTCMonth()]} ${t.getUTCFullYear()}`;
+      let start, end, dateLabel, seconds;
       if (period === "harian") {
-
-        const target =
-          createWIBDate(
-            currentYear,
-            currentMonth,
-            currentDate + offset
-          );
-
-        startDate =
-          createWIBDate(
-            target.getUTCFullYear(),
-            target.getUTCMonth(),
-            target.getUTCDate(),
-            0, 0, 0, 0
-          );
-
-        endDate =
-          createWIBDate(
-            target.getUTCFullYear(),
-            target.getUTCMonth(),
-            target.getUTCDate(),
-            23, 59, 59, 999
-          );
-
-        dateLabel =
-          `${target.getUTCDate()} ` +
-          `${bulanNama[target.getUTCMonth()]} ` +
-          `${target.getUTCFullYear()}`;
-
-        labels = [
-          "00", "04", "08",
-          "12", "16", "20", "24"
-        ];
-
-        buckets =
-          Array.from(
-            { length: 7 },
-            () => ({
-              smoke: [],
-              temp: [],
-              flame: []
-            })
-          );
+        start = createWIBDate(y, m, d + offset);
+        end = new Date(start.getTime() + dayMs);
+        dateLabel = date(start);
+        seconds = 3600;
+      } else if (period === "bulanan") {
+        start = createWIBDate(y, m + offset, 1);
+        end = createWIBDate(y, m + offset + 1, 1);
+        dateLabel = `${fullMonths[start.getUTCMonth()]} ${start.getUTCFullYear()}`;
+        seconds = 86400;
+      } else {
+        start = createWIBDate(y, m, d + offset * 7 - 6);
+        end = createWIBDate(y, m, d + offset * 7 + 1);
+        dateLabel = `${date(start)} - ${date(new Date(end.getTime() - dayMs))}`;
+        seconds = 86400;
       }
-
-      // Periode Bulanan
-      else if (
-        period === "bulanan"
-      ) {
-
-        const target =
-          createWIBDate(
-            currentYear,
-            currentMonth + offset,
-            1
-          );
-
-        startDate =
-          createWIBDate(
-            target.getUTCFullYear(),
-            target.getUTCMonth(),
-            1,
-            0, 0, 0, 0
-          );
-
-        endDate =
-          createWIBDate(
-            target.getUTCFullYear(),
-            target.getUTCMonth() + 1,
-            0,
-            23, 59, 59, 999
-          );
-
-        dateLabel =
-          `${bulanLengkap[target.getUTCMonth()]} ` +
-          `${target.getUTCFullYear()}`;
-
-        labels = [
-          "1", "5", "10",
-          "15", "20", "25", "30"
-        ];
-
-        buckets =
-          Array.from(
-            { length: 7 },
-            () => ({
-              smoke: [],
-              temp: [],
-              flame: []
-            })
-          );
-      }
-
-      // Periode Mingguan
-      else {
-
-        const endTarget =
-          createWIBDate(
-            currentYear,
-            currentMonth,
-            currentDate +
-              offset * 7,
-            23, 59, 59, 999
-          );
-
-        const startTarget =
-          createWIBDate(
-            endTarget.getUTCFullYear(),
-            endTarget.getUTCMonth(),
-            endTarget.getUTCDate() - 6,
-            0, 0, 0, 0
-          );
-
-        startDate = startTarget;
-        endDate = endTarget;
-
-        dateLabel =
-          `${startTarget.getUTCDate()} ` +
-          `${bulanNama[startTarget.getUTCMonth()]} – ` +
-          `${endTarget.getUTCDate()} ` +
-          `${bulanNama[endTarget.getUTCMonth()]} ` +
-          `${endTarget.getUTCFullYear()}`;
-
-        buckets =
-          Array.from(
-            { length: 7 },
-            () => ({
-              smoke: [],
-              temp: [],
-              flame: []
-            })
-          );
-
-        for (
-          let i = 0;
-          i < 7;
-          i++
-        ) {
-          const d =
-            createWIBDate(
-              startTarget.getUTCFullYear(),
-              startTarget.getUTCMonth(),
-              startTarget.getUTCDate() + i
-            );
-
-          labels.push(
-            hariNama[
-              d.getUTCDay()
-            ]
-          );
-        }
-      }
-
-      // Query menggunakan waktu WIB tanpa timezone
-      const { data, error } =
-        await supabase
-          .from("sensor_reading")
-          .select(
-            "timestamp, smoke_value, temperature, flame_status"
-          )
-          .gte(
-            "timestamp",
-            formatTimestamp(startDate)
-          )
-          .lte(
-            "timestamp",
-            formatTimestamp(endDate)
-          )
-          .order(
-            "timestamp",
-            { ascending: true }
-          );
-
-      if (error) {
-        return res.status(500).json({
-          message:
-            "Gagal mengambil riwayat sensor"
-        });
-      }
-
+      // Agregasi dilakukan di PostgreSQL agar tidak terpotong batas baris API.
+      const { data, error } = await supabase.rpc("history_summary_v2", {
+        p_node: NODE_ID,
+        p_start: formatTimestamp(start),
+        p_end: formatTimestamp(end),
+        p_bucket_seconds: seconds,
+      });
+      if (error) throw error;
       const rows = data || [];
-
-      for (const row of rows) {
-
-        const ts =
-          parseWIBTimestamp(
-            row.timestamp
-          );
-
-        if (!ts) continue;
-
-        let idx = 0;
-
-        if (
-          period === "harian"
-        ) {
-          idx =
-            Math.min(
-              6,
-              Math.floor(
-                ts.getUTCHours() / 4
-              )
-            );
-        }
-
-        else if (
-          period === "bulanan"
-        ) {
-          idx =
-            Math.min(
-              6,
-              Math.floor(
-                (
-                  ts.getUTCDate() - 1
-                ) / 5
-              )
-            );
-        }
-
-        else {
-          const diffDays =
-            Math.floor(
-              (
-                ts.getTime() -
-                startDate.getTime()
-              ) /
-              (
-                1000 *
-                60 *
-                60 *
-                24
-              )
-            );
-
-          idx =
-            Math.max(
-              0,
-              Math.min(
-                6,
-                diffDays
-              )
-            );
-        }
-
-        if (
-          row.smoke_value !== null &&
-          row.smoke_value !== undefined
-        ) {
-          buckets[idx]
-            .smoke
-            .push(
-              Number(
-                row.smoke_value
-              )
-            );
-        }
-
-        if (
-          row.temperature !== null &&
-          row.temperature !== undefined
-        ) {
-          buckets[idx]
-            .temp
-            .push(
-              Number(
-                row.temperature
-              )
-            );
-        }
-
-        buckets[idx]
-          .flame
-          .push(
-            row.flame_status
-              ? 1
-              : 0
-          );
-      }
-
-      const avg = (arr) =>
-        arr.length
-          ? Number(
-              (
-                arr.reduce(
-                  (a, b) => a + b,
-                  0
-                ) /
-                arr.length
-              ).toFixed(1)
-            )
-          : 0;
-
-      const maxFlag = (arr) =>
-        arr.length
-          ? Math.max(...arr)
-          : 0;
-
-      res.json({
-        dateLabel,
-        labels,
-
-        temperature:
-          buckets.map(
-            (b) => avg(b.temp)
-          ),
-
-        smoke:
-          buckets.map(
-            (b) => avg(b.smoke)
-          ),
-
-        flame:
-          buckets.map(
-            (b) =>
-              maxFlag(b.flame)
-          ),
-
-        totalRecords:
-          rows.length
+      const total = rows.find(r => r.bucket_index === null);
+      if (!total) throw new Error("Ringkasan periode tidak tersedia");
+      const byIndex = new Map(rows.filter(r => r.bucket_index !== null).map(r => [Number(r.bucket_index), r]));
+      const stats = (r, prefix) => ({
+        count: Number(r[`${prefix}_count`] ?? 0),
+        min: r[`${prefix}_min`] == null ? null : Number(r[`${prefix}_min`]),
+        max: r[`${prefix}_max`] == null ? null : Number(r[`${prefix}_max`]),
+        avg: r[`${prefix}_avg`] == null ? null : Number(r[`${prefix}_avg`]),
       });
-
+      const summarize = r => ({
+        records: Number(r.records ?? 0),
+        smoke: stats(r, "smoke"),
+        temperature: stats(r, "temp"),
+        flameCount: Number(r.flame_count ?? 0),
+        flameDetected: Number(r.flame_detected ?? 0),
+      });
+      const n = Math.round((end - start) / (seconds * 1000));
+      const buckets = Array.from({ length: n }, (_, i) => {
+        const t = new Date(start.getTime() + i * seconds * 1000);
+        const hour = pad(t.getUTCHours());
+        return {
+          label: period === "harian" ? hour : pad(t.getUTCDate()),
+          interval: period === "harian" ? `${hour}:00-${pad(t.getUTCHours() + 1)}:00` : date(t),
+          ...summarize(byIndex.get(i) || {}),
+        };
+      });
+      res.json({ dateLabel, totalRecords: Number(total.records ?? 0),
+        summary: summarize(total), buckets,
+        labels: buckets.map(b => b.label),
+        temperature: buckets.map(b => b.temperature.avg),
+        smoke: buckets.map(b => b.smoke.avg),
+        flame: buckets.map(b => b.flameCount === 0 ? null : b.flameDetected > 0 ? 1 : 0),
+      });
     } catch (err) {
-      res.status(500).json({
-        message:
-          "Terjadi kesalahan saat memproses riwayat"
-      });
+      console.error("Gagal memproses histori:", err.message);
+      res.status(500).json({ message: "Terjadi kesalahan saat memproses riwayat" });
     }
   }
 );

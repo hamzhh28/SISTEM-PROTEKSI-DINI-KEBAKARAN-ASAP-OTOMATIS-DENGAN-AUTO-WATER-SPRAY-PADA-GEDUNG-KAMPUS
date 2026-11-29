@@ -23,6 +23,7 @@ class _HistoryPageState extends State<HistoryPage> {
   HistoryResponse? _liveHistory;
   bool _loading=false;
   bool _loadFailed=false;
+  int _requestId=0;
 
   @override
   void initState() {
@@ -31,17 +32,22 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Future<void> _loadHistory() async {
-    setState(() => _loading = true);
+    final requestId=++_requestId;
+    setState(() {
+      _loading=true;
+      _loadFailed=false;
+      _liveHistory=null;
+    });
     try {
       final res = await ApiService.fetchHistory(period, kind, offset);
-      if (!mounted) return;
+      if (!mounted || requestId!=_requestId) return;
       setState(() {
         _liveHistory = res;
         _loadFailed = false;
         _loading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || requestId!=_requestId) return;
       setState(() {
         _liveHistory = null;
         _loadFailed = true;
@@ -74,44 +80,95 @@ class _HistoryPageState extends State<HistoryPage> {
         ]),
         const SizedBox(height:11),
         if(data!=null)
-          SizedBox(height:170,width:double.infinity,child:CustomPaint(painter:HistoryPainter(data:data)))
+          SizedBox(height:170,width:double.infinity,child:data.values.every((v)=>v==null)
+              ?Center(child:Text('Belum ada data sensor.',style:txt(11,color:AppColors.muted)))
+              :CustomPaint(painter:HistoryPainter(data:data)))
         else
           SizedBox(height:170,child:Center(child:Text(_loadFailed?'Data histori tidak dapat dimuat dari server.':'Memuat data histori...',style:txt(11,color:AppColors.muted)))),
-        if(!_loading && _liveHistory!=null && _liveHistory!.totalRecords==0)
-          Padding(padding:const EdgeInsets.only(top:6),child:Text('Belum ada rekaman sensor pada rentang waktu ini.',style:txt(10,color:AppColors.muted))),
+        if(data!=null)
+          Padding(padding:const EdgeInsets.only(top:8),child:Text(
+            kind==SensorKind.flame
+              ?'1 = pernah terdeteksi; 0 = tidak terdeteksi; kosong = tidak ada data.'
+              :'Grafik rata-rata per ${period==HistoryPeriod.harian?'jam (WIB)':'hari'}. Interval tanpa data dikosongkan.',
+            textAlign:TextAlign.center,style:txt(10,color:AppColors.muted,height:1.4))),
       ])),
-      if(data!=null)...[
+      if(data!=null && kind!=SensorKind.flame)...[
         const SizedBox(height:12),AppCard(child:Row(children:[
           Expanded(child:_metric('Minimum',data.min,data.unit)),Expanded(child:_metric('Maksimum',data.max,data.unit)),Expanded(child:_metric('Rata-rata',data.avg,data.unit)),
         ])),
       ],
       const SizedBox(height:12),
-      AppCard(color:AppColors.bluePale,borderColor:AppColors.bluePale,padding:const EdgeInsets.symmetric(horizontal:11,vertical:10),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[const FigmaIcon('info',size:17),const SizedBox(width:7),Expanded(child:Text(_loadFailed?'Server Node.js belum terhubung. Data contoh tidak digunakan.':'Data histori diambil langsung dari database monitoring (${_liveHistory?.totalRecords ?? 0} rekaman pada periode ini).',style:txt(10,color:AppColors.blue,height:1.5)))])),
-      if(data!=null)...[
-        const SizedBox(height:12),PrimaryButton(label:'Unduh Laporan ${switch(period){HistoryPeriod.harian=>'Harian',HistoryPeriod.mingguan=>'Mingguan',HistoryPeriod.bulanan=>'Bulanan'}}',onPressed:()=>_showReportSheet(context,data)),
+      AppCard(color:AppColors.bluePale,borderColor:AppColors.bluePale,padding:const EdgeInsets.symmetric(horizontal:11,vertical:10),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[const FigmaIcon('info',size:17),const SizedBox(width:7),Expanded(child:Text(_loading?'Memuat rekaman sensor dari database monitoring...':_loadFailed?'Data histori gagal dimuat dari server. Data contoh tidak digunakan.':'Data histori diambil langsung dari database monitoring (${_liveHistory?.totalRecords ?? 0} rekaman pada periode ini).',style:txt(10,color:AppColors.blue,height:1.5)))])),
+      if(data!=null && !_loading)...[
+        const SizedBox(height:12),PrimaryButton(label:'Unduh Laporan ${switch(period){HistoryPeriod.harian=>'Harian',HistoryPeriod.mingguan=>'Mingguan',HistoryPeriod.bulanan=>'Bulanan'}}',onPressed:()=>_showReportSheet(context,_liveHistory!)),
       ],
     ]);
   }
-  Widget _metric(String label,double v,String unit)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:txt(10,color:AppColors.muted)),const SizedBox(height:3),Text('${v.toStringAsFixed(1)}${unit=='°C'?' °C':unit=='ppm'?' ppm':''}',style:txt(12,weight:FontWeight.w600))]);
-  Future<void> _showReportSheet(BuildContext context,HistoryData data) async{
+  Widget _metric(String label,double? v,String unit)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:txt(10,color:AppColors.muted)),const SizedBox(height:3),Text(v==null?'—':'${v.toStringAsFixed(1)}${unit=='°C'?' °C':unit=='ppm'?' ppm':''}',style:txt(12,weight:FontWeight.w600))]);
+
+  Future<void> _showReportSheet(BuildContext context,HistoryResponse response) async{
+    final reportPeriod=period;
+    final reportDate=response.dateLabel;
+    final periodName=switch(reportPeriod){HistoryPeriod.harian=>'Harian',HistoryPeriod.mingguan=>'Mingguan',HistoryPeriod.bulanan=>'Bulanan'};
+    final intervalName=reportPeriod==HistoryPeriod.harian?'jam':'hari';
     await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:AppColors.white,showDragHandle:true,shape:const RoundedRectangleBorder(borderRadius:BorderRadius.vertical(top:Radius.circular(20))),builder:(sheetContext)=>SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(20,8,20,18),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text('Unduh Laporan',style:txt(17,weight:FontWeight.w600)),const SizedBox(height:18),
-      Text('Periode',style:txt(10,color:AppColors.muted)),Text('${switch(period){HistoryPeriod.harian=>'Harian',HistoryPeriod.mingguan=>'Mingguan',HistoryPeriod.bulanan=>'Bulanan'}} · $dateLabel',style:txt(12,weight:FontWeight.w500)),const SizedBox(height:13),
-      Text('Parameter',style:txt(10,color:AppColors.muted)),Text(kindName,style:txt(12,weight:FontWeight.w500)),const SizedBox(height:13),
+      Text('Periode',style:txt(10,color:AppColors.muted)),Text('$periodName · $reportDate',style:txt(12,weight:FontWeight.w500)),const SizedBox(height:13),
+      Text('Parameter',style:txt(10,color:AppColors.muted)),Text('Asap, Suhu, dan Api',style:txt(12,weight:FontWeight.w500)),const SizedBox(height:13),
+      Text('Ringkasan',style:txt(10,color:AppColors.muted)),Text('Per $intervalName · ${response.totalRecords} rekaman',style:txt(12,weight:FontWeight.w500)),const SizedBox(height:13),
       Text('Format File',style:txt(10,color:AppColors.muted)),Text('PDF',style:txt(12,weight:FontWeight.w500)),const SizedBox(height:16),
       PrimaryButton(label:'Unduh Laporan',onPressed:() async {
         Navigator.pop(sheetContext);
         try {
           final doc=pw.Document();
-          doc.addPage(pw.MultiPage(build:(ctx)=>[
-            pw.Header(level:0,child:pw.Text('Laporan Monitoring Proteksi Dini Kebakaran')),
-            pw.Text('Node: NODE-01  |  Lokasi: Lab STI 801'),pw.Text('Periode: $dateLabel'),pw.Text('Parameter: $kindName'),
-            pw.SizedBox(height:18),
-            pw.TableHelper.fromTextArray(headers:['Waktu','$kindName (${data.unit})'],data:List.generate(data.values.length,(i)=>[data.labels[i],data.values[i].toStringAsFixed(1)])),
-            pw.SizedBox(height:15),pw.Text('Minimum ${data.min.toStringAsFixed(1)}, maksimum ${data.max.toStringAsFixed(1)}, rata-rata ${data.avg.toStringAsFixed(1)} ${data.unit}'),
-            pw.SizedBox(height:12),pw.Text('Sumber: Sistem Monitoring Lab STI 801 (Database Live).',style:pw.TextStyle(color:PdfColors.blueGrey)),
-          ]));
-          await Printing.sharePdf(bytes:await doc.save(),filename:'laporan_monitoring_${period.name}.pdf');
+          String number(double? n)=>n==null?'-':n.toStringAsFixed(1);
+          List<String> metrics(HistoryStats s)=>[s.count.toString(),number(s.min),number(s.max),number(s.avg)];
+          String flame(HistoryBucket b)=>b.flameCount==0?'-':b.flameDetected==0?'Tidak terdeteksi':'Terdeteksi';
+          final total=response.summary;
+          final numericStyle=pw.TextStyle(fontSize:9);
+          pw.Widget heading(String t)=>pw.Padding(padding:const pw.EdgeInsets.only(top:12,bottom:6),child:pw.Text(t,style:pw.TextStyle(fontSize:12,fontWeight:pw.FontWeight.bold,color:PdfColors.blueGrey900)));
+          pw.Widget table(List<String> headers,List<List<String>> rows)=>pw.TableHelper.fromTextArray(
+            headers:headers,data:rows,
+            headerDecoration:const pw.BoxDecoration(color:PdfColors.blueGrey800),
+            headerStyle:pw.TextStyle(color:PdfColors.white,fontSize:8,fontWeight:pw.FontWeight.bold),
+            cellStyle:numericStyle,
+            cellPadding:const pw.EdgeInsets.symmetric(horizontal:5,vertical:5),
+            oddRowDecoration:const pw.BoxDecoration(color:PdfColors.grey100),
+            border:pw.TableBorder.all(color:PdfColors.grey300,width:.4),
+            cellAlignment:pw.Alignment.center,
+          );
+          doc.addPage(pw.MultiPage(
+            pageFormat:PdfPageFormat.a4.landscape,
+            margin:const pw.EdgeInsets.all(32),
+            footer:(ctx)=>pw.Row(mainAxisAlignment:pw.MainAxisAlignment.spaceBetween,children:[
+              pw.Text('Early Fire | Lab STI 801 | WIB',style:pw.TextStyle(fontSize:8,color:PdfColors.blueGrey)),
+              pw.Text('Halaman ${ctx.pageNumber} / ${ctx.pagesCount}',style:const pw.TextStyle(fontSize:8)),
+            ]),
+            build:(ctx)=>[
+              pw.Text('LAPORAN MONITORING PROTEKSI DINI KEBAKARAN',style:pw.TextStyle(fontSize:17,fontWeight:pw.FontWeight.bold,color:PdfColors.blueGrey900)),
+              pw.SizedBox(height:5),pw.Text('Lab STI 801 | NODE-01 | Universitas Negeri Jakarta',style:const pw.TextStyle(fontSize:10)),
+              pw.Divider(color:PdfColors.blueGrey300),
+              pw.Text('Periode: $periodName | $reportDate (WIB)'),
+              pw.Text('Total rekaman: ${response.totalRecords} | Ringkasan per $intervalName'),
+              heading('1. Ringkasan seluruh periode'),
+              table(['Parameter','Sampel valid','Minimum','Maksimum','Rata-rata'],[
+                ['Asap (ppm)',...metrics(total.smoke)],['Suhu (°C)',...metrics(total.temperature)],
+              ]),
+              pw.SizedBox(height:6),
+              pw.Text(total.flameCount==0?'Deteksi api: tidak ada pembacaan valid.':'Deteksi api: ${total.flameDetected} dari ${total.flameCount} pembacaan valid terdeteksi (bukan jumlah kejadian kebakaran).',style:numericStyle),
+              heading('2. Rekap pembacaan per $intervalName'),
+              table(['${reportPeriod==HistoryPeriod.harian?'Waktu (WIB)':'Tanggal'}','Rekaman','Asap min (ppm)','Asap maks (ppm)','Asap rata-rata (ppm)','Suhu min (°C)','Suhu maks (°C)','Suhu rata-rata (°C)','Api positif / valid','Status api'],
+                response.buckets.map((b)=>[
+                  b.interval,b.records.toString(),number(b.smoke.min),number(b.smoke.max),number(b.smoke.avg),
+                  number(b.temperature.min),number(b.temperature.max),number(b.temperature.avg),
+                  b.flameCount==0?'-':'${b.flameDetected}/${b.flameCount}',flame(b),
+                ]).toList()),
+              heading('3. Keterangan'),
+              pw.Text('Minimum, maksimum, dan rata-rata periode dihitung dari seluruh sampel valid, bukan rata-rata interval. Tanda (-) menunjukkan tidak ada pembacaan valid. Jumlah rekaman dapat berbeda dari jumlah sampel valid per sensor. Api positif menunjukkan pembacaan sensor dengan deteksi api, bukan jumlah kejadian terkonfirmasi.',style:numericStyle),
+              pw.SizedBox(height:5),pw.Text('Sumber: sensor_reading, database monitoring Lab STI 801.',style:pw.TextStyle(fontSize:9,color:PdfColors.blueGrey)),
+            ],
+          ));
+          await Printing.sharePdf(bytes:await doc.save(),filename:'laporan_monitoring_${reportPeriod.name}.pdf');
         }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Ekspor tidak berhasil: $e')));}
       }),const SizedBox(height:6),Center(child:TextButton(onPressed:()=>Navigator.pop(sheetContext),child:Text('Batal',style:txt(12,color:AppColors.blue)))),
     ]))));
@@ -123,35 +180,49 @@ class HistoryPainter extends CustomPainter {
   final HistoryData data;
   final bool line;
   @override void paint(Canvas canvas,Size size){
-    const l=33.0,r=5.0,t=7.0,b=22.0;
+    const l=34.0,r=10.0,t=8.0,b=22.0;
     final width=size.width-l-r,height=size.height-t-b;
-    final minVal=math.max(0.0,data.min-(data.max-data.min)*0.35);
-    final maxVal=math.max(minVal+1,data.max+(data.max-data.min)*0.2);
+    if(width<=0||height<=0||data.values.isEmpty)return;
+    final flame=data.unit=='status';
+    final low=data.min??0.0,high=data.max??0.0;
+    final padding=math.max(1.0,(high-low)*.15);
+    final minVal=flame?0.0:low-padding;
+    final maxVal=flame?1.0:high+padding;
     final grid=Paint()..color=AppColors.border..strokeWidth=.7;
-    for(var i=0;i<=3;i++){
-      final y=t+(height/3)*i;
-      canvas.drawLine(Offset(l,y),Offset(size.width-r,y),grid);
-      _drawText(canvas,'${(maxVal-(maxVal-minVal)/3*i).round()}${data.unit=='°C'?'°':''}',Offset(0,y-6),9,AppColors.muted);
+    final divisions=flame?1:3;
+    for(var i=0;i<=divisions;i++){
+      final v=maxVal-(maxVal-minVal)*i/divisions;
+      final yy=t+height*i/divisions;
+      canvas.drawLine(Offset(l,yy),Offset(size.width-r,yy),grid);
+      _drawText(canvas,flame?v.toStringAsFixed(0):'${v.toStringAsFixed(1)}${data.unit=='°C'?'°':''}',Offset(0,yy-6),8,AppColors.muted);
     }
-    for(var i=0;i<data.labels.length;i++){
-      final x=l+(width/(data.labels.length-1))*i;
-      _drawText(canvas,data.labels[i],Offset(x-8,t+height+7),9,AppColors.muted);
+    final n=data.values.length;
+    final step=width/n;
+    double x(int i)=>l+step*(i+.5);
+    double y(double v)=>t+height-(v-minVal)/(maxVal-minVal)*height;
+    final labelStep=n<=7?1:n==24?4:5;
+    for(var i=0;i<n;i++){
+      if(i%labelStep!=0&&i!=n-1)continue;
+      if(i==n-1&&i%labelStep!=0&&i%labelStep<2)continue;
+      _drawText(canvas,data.labels[i],Offset(x(i)-6,t+height+7),9,AppColors.muted);
     }
-    double x(int i)=>l+(width/(data.values.length-1))*i;
-    double y(int i)=>t+height-(data.values[i]-minVal)/(maxVal-minVal)*height;
-    if(line){
-      final p=Path()..moveTo(x(0),y(0));
-      for(var i=1;i<data.values.length;i++) {
-        p.lineTo(x(i),y(i));
+    final paint=Paint()..color=AppColors.blue..strokeWidth=2..style=PaintingStyle.stroke..strokeJoin=StrokeJoin.round;
+    final dot=Paint()..color=AppColors.blue;
+    if(flame||!line){
+      for(var i=0;i<n;i++){
+        final v=data.values[i];if(v==null)continue;
+        if(flame&&v==0){canvas.drawCircle(Offset(x(i),y(0)),2.5,dot);continue;}
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(x(i)-step*.32,y(v),x(i)+step*.32,t+height),const Radius.circular(2)),dot);
       }
-      final fill=Path.from(p)..lineTo(x(data.values.length-1),t+height)..lineTo(x(0),t+height)..close();
-      canvas.drawPath(fill,Paint()..color=AppColors.blue.withValues(alpha:.10));
-      canvas.drawPath(p,Paint()..color=AppColors.blue..strokeWidth=2.0..style=PaintingStyle.stroke..strokeJoin=StrokeJoin.round);
     }else{
-      final w=width/(data.values.length*1.7);
-      for(var i=0;i<data.values.length;i++) {
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(x(i)-w/2,y(i),x(i)+w/2,t+height),const Radius.circular(3)),Paint()..color=AppColors.blue);
+      final path=Path();bool started=false;
+      for(var i=0;i<n;i++){
+        final v=data.values[i];
+        if(v==null){started=false;continue;}
+        if(started){path.lineTo(x(i),y(v));}else{path.moveTo(x(i),y(v));started=true;}
+        canvas.drawCircle(Offset(x(i),y(v)),2.3,dot);
       }
+      canvas.drawPath(path,paint);
     }
   }
   void _drawText(Canvas c,String s,Offset o,double font,Color color){final p=TextPainter(text:TextSpan(text:s,style:TextStyle(fontSize:font,color:color)),textDirection:TextDirection.ltr)..layout();p.paint(c,o);}

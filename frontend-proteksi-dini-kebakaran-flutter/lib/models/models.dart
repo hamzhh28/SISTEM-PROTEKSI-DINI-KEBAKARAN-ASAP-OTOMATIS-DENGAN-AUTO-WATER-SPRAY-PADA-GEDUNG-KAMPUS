@@ -68,12 +68,43 @@ class ManagedUser {
   ManagedUser copyWith({String? name, String? email, UserRole? role, bool? active}) => ManagedUser(id:id,name:name??this.name,email:email??this.email,role:role??this.role,active:active??this.active);
 }
 
+class HistoryStats {
+  const HistoryStats({required this.count, this.min, this.max, this.avg});
+  final int count;
+  final double? min, max, avg;
+
+  factory HistoryStats.fromJson(Map<String,dynamic> json)=>HistoryStats(
+    count:(json['count'] as num?)?.toInt()??0,
+    min:(json['min'] as num?)?.toDouble(),
+    max:(json['max'] as num?)?.toDouble(),
+    avg:(json['avg'] as num?)?.toDouble(),
+  );
+}
+
+class HistoryBucket {
+  const HistoryBucket({required this.label,required this.interval,required this.records,
+    required this.smoke,required this.temperature,required this.flameCount,required this.flameDetected});
+  final String label,interval;
+  final int records,flameCount,flameDetected;
+  final HistoryStats smoke,temperature;
+
+  factory HistoryBucket.fromJson(Map<String,dynamic> json)=>HistoryBucket(
+    label:(json['label']??'').toString(),interval:(json['interval']??'').toString(),
+    records:(json['records'] as num?)?.toInt()??0,
+    smoke:HistoryStats.fromJson(json['smoke'] as Map<String,dynamic>),
+    temperature:HistoryStats.fromJson(json['temperature'] as Map<String,dynamic>),
+    flameCount:(json['flameCount'] as num?)?.toInt()??0,
+    flameDetected:(json['flameDetected'] as num?)?.toInt()??0,
+  );
+}
+
 class HistoryData {
-  const HistoryData({required this.labels, required this.values, required this.unit});
+  const HistoryData({required this.labels,required this.values,required this.unit,required this.stats});
   final List<String> labels;
-  final List<double> values;
+  final List<double?> values;
   final String unit;
-  double get min => values.reduce((a,b)=>a<b?a:b);
-  double get max => values.reduce((a,b)=>a>b?a:b);
-  double get avg => values.reduce((a,b)=>a+b)/values.length;
+  final HistoryStats stats;
+  double? get min=>stats.min;
+  double? get max=>stats.max;
+  double? get avg=>stats.avg;
 }

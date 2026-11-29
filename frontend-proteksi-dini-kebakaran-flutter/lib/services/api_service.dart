@@ -559,105 +559,46 @@ class ApiService {
   }
 
   /// Histori sensor untuk Laboran dan Administrator.
-  static Future<HistoryResponse>
-  fetchHistory(
-      HistoryPeriod period,
-      SensorKind kind,
-      int offset,
-      ) async {
-    final apiBaseUrl =
-    await ensureBaseUrl();
-
-    final uri = Uri.parse(
-      '$apiBaseUrl/api/sensor/history'
-          '?period=${period.name}'
-          '&offset=$offset',
-    );
-
-    final res = await http
-        .get(
-      uri,
-      headers: _headers(
-        authenticated: true,
-      ),
-    )
-        .timeout(
-      const Duration(seconds: 5),
-    );
-
-    if (res.statusCode == 401 ||
-        res.statusCode == 403) {
-      throw Exception(
-        'Sesi login tidak valid atau akses ditolak.',
-      );
+  static Future<HistoryResponse> fetchHistory(
+    HistoryPeriod period, SensorKind kind, int offset,
+  ) async {
+    final apiBaseUrl=await ensureBaseUrl();
+    final uri=Uri.parse('$apiBaseUrl/api/sensor/history?period=${period.name}&offset=$offset');
+    final res=await http.get(uri,headers:_headers(authenticated:true))
+        .timeout(const Duration(seconds:20));
+    if(res.statusCode==401||res.statusCode==403){
+      throw Exception('Sesi login tidak valid atau akses ditolak.');
     }
-
-    if (res.statusCode != 200) {
-      throw Exception(
-        'Gagal memuat data histori '
-            '(${res.statusCode})',
-      );
+    if(res.statusCode!=200){
+      throw Exception('Gagal memuat data histori (${res.statusCode})');
     }
-
-    final json =
-    jsonDecode(res.body)
-    as Map<String, dynamic>;
-
-    final labels =
-    (json['labels'] as List<dynamic>)
-        .map(
-          (e) => e.toString(),
-    )
-        .toList();
-
-    final key = switch (kind) {
-      SensorKind.temperature =>
-      'temperature',
-      SensorKind.smoke => 'smoke',
-      SensorKind.flame => 'flame',
-    };
-
-    final unit = switch (kind) {
-      SensorKind.temperature => '°C',
-      SensorKind.smoke => 'ppm',
-      SensorKind.flame => 'status',
-    };
-
-    final rawValues =
-    (json[key] as List<dynamic>)
-        .map(
-          (e) =>
-          (e as num).toDouble(),
-    )
-        .toList();
-
+    final json=jsonDecode(res.body) as Map<String,dynamic>;
+    final buckets=(json['buckets'] as List<dynamic>)
+        .map((e)=>HistoryBucket.fromJson(e as Map<String,dynamic>)).toList();
+    final summary=HistoryBucket.fromJson(json['summary'] as Map<String,dynamic>);
+    final unit=switch(kind){SensorKind.temperature=>'°C',SensorKind.smoke=>'ppm',SensorKind.flame=>'status'};
+    final values=buckets.map<double?>((b)=>switch(kind){
+      SensorKind.temperature=>b.temperature.avg,
+      SensorKind.smoke=>b.smoke.avg,
+      SensorKind.flame=>b.flameCount==0?null:b.flameDetected>0?1.0:0.0,
+    }).toList();
     return HistoryResponse(
-      dateLabel:
-      (json['dateLabel'] ?? '-')
-          .toString(),
-
-      totalRecords:
-      (json['totalRecords'] as num?)
-          ?.toInt() ??
-          0,
-
-      data: HistoryData(
-        labels: labels,
-        values: rawValues,
-        unit: unit,
+      dateLabel:(json['dateLabel']??'-').toString(),
+      totalRecords:(json['totalRecords'] as num?)?.toInt()??0,
+      buckets:buckets,summary:summary,
+      data:HistoryData(
+        labels:buckets.map((b)=>b.label).toList(),values:values,unit:unit,
+        stats:switch(kind){SensorKind.temperature=>summary.temperature,SensorKind.smoke=>summary.smoke,SensorKind.flame=>HistoryStats(count:summary.flameCount)},
       ),
     );
   }
 }
 
 class HistoryResponse {
-  const HistoryResponse({
-    required this.dateLabel,
-    required this.totalRecords,
-    required this.data,
-  });
-
+  const HistoryResponse({required this.dateLabel,required this.totalRecords,required this.data,required this.buckets,required this.summary});
   final String dateLabel;
   final int totalRecords;
   final HistoryData data;
+  final List<HistoryBucket> buckets;
+  final HistoryBucket summary;
 }
