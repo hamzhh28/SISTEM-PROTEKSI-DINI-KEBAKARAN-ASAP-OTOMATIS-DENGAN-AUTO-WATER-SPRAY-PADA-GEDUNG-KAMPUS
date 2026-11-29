@@ -972,7 +972,7 @@ app.get(
         supabase
           .from("sensor_reading")
           .select(
-            "node_id, timestamp, condition_status"
+            "node_id, timestamp, condition_status, smoke_value, temperature, flame_status"
           )
           .order(
             "timestamp",
@@ -1040,6 +1040,22 @@ app.get(
         isOnline && reading
           ? reading.condition_status
           : "OFFLINE",
+
+        // Nilai sensor yang dapat dilihat pengguna umum.
+        smoke_value:
+          isOnline && reading
+            ? reading.smoke_value
+            : null,
+
+        temperature:
+          isOnline && reading
+            ? reading.temperature
+            : null,
+
+        flame_status:
+          isOnline && reading
+            ? reading.flame_status
+            : null,
 
       timestamp:
         isOnline && reading
