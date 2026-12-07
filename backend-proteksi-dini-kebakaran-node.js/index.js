@@ -77,6 +77,7 @@ const ZONE_ID = "Z01";
 const TOPIC_BERKALA = "proteksi/Z01/NODE-01/berkala";
 const TOPIC_PERINGATAN = "proteksi/Z01/NODE-01/peringatan";
 const TOPIC_STATUS = "proteksi/Z01/NODE-01/status";
+const TOPIC_SERIAL = "proteksi/Z01/NODE-01/serial";
 const TOPIC_ALL = "proteksi/Z01/NODE-01/#";
 
 // Penyimpanan Data Sementara
@@ -319,8 +320,15 @@ async function saveEventLog(data) {
   console.log();
 }
 
+
 // Memproses Pesan MQTT
 async function processMessage(topic, message) {
+
+  // Menampilkan log Serial Monitor ESP32 pada terminal backend
+  if (topic === TOPIC_SERIAL) {
+    process.stdout.write(message);
+    return;
+  }
 
   // Memproses status ONLINE/OFFLINE
   if (topic === TOPIC_STATUS) {
